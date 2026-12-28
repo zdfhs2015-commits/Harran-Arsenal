@@ -1,0 +1,16 @@
+/build/
+*.sav
+*.pro
+*.pak
+*.rpack
+*.csb
+*.pfx
+*.key
+*.pem
+*.user
+*.log
+*.bak
+*.tmp
+.vs/
+__pycache__/
+.env

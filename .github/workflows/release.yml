@@ -1,0 +1,38 @@
+name: Publish verified Windows package
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify publisher, version, executable and ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $stamp=[IO.File]::ReadAllText('channel/latest.txt')
+          $parts=$stamp.Split('|')
+          if($parts.Length -ne 5 -or $parts[0] -cne 'HarranArsenal.Win64.v1'){throw 'Unknown format'}
+          if($env:GITHUB_REF_NAME -cne ('v'+([version]$parts[1]).ToString(3))){throw 'Version mismatch'}
+          $rsa=[Security.Cryptography.RSA]::Create()
+          $rsa.FromXmlString([IO.File]::ReadAllText('resources/public.xml'))
+          $msg=[Text.Encoding]::ASCII.GetBytes(($parts[0..3] -join '|'))
+          if(!$rsa.VerifyData($msg,[Convert]::FromBase64String($parts[4]),[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)){throw 'Signature mismatch'}
+          $zip=[IO.Compression.ZipFile]::OpenRead('channel/Harran-Arsenal.zip')
+          if($zip.Entries.Count -ne 1 -or $zip.Entries[0].FullName -cne '哈兰武器库.exe' -or $zip.Entries[0].Length -ne [int]$parts[2]){throw 'Invalid archive'}
+          $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($zip.Entries[0].Open())).ToLowerInvariant()
+          if($hash -cne $parts[3]){throw 'Checksum mismatch'}
+          $zip.Dispose()
+          $file=[IO.File]::ReadAllBytes('channel/Harran-Arsenal.zip')
+          if([Text.Encoding]::ASCII.GetString($file,$file.Length-$stamp.Length,$stamp.Length) -cne $stamp){throw 'Missing ZIP proof'}
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" channel/Harran-Arsenal.zip channel/latest.txt --title "哈兰武器库 $GITHUB_REF_NAME" --verify-tag --notes-file Release.md --latest
