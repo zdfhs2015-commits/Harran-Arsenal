@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("哈兰武器库 · 武器开关")]
 [assembly: AssemblyProduct("Harran Arsenal for Dying Light 1")]
 [assembly: AssemblyDescription("Dying Light 1.55.0 | Chinese | Mod installer and restore tool")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.6.1.0")]
+[assembly: AssemblyFileVersion("1.6.1.0")]
 
 public sealed partial class Setup : Form {
     sealed class PlanBox : CheckBox {
@@ -93,7 +93,7 @@ public sealed partial class Setup : Form {
         install=ActionButton("启用武器库",454,393,240,45,true,delegate{Run(1);});
         help=ActionButton("使用说明",590,472,104,37,false,delegate{Guide();});
         ActionButton("模型和试听",462,472,118,37,false,delegate{Preview();});
-        Caption("右键功能已集成    /    默认启用",30,463,423,26,bright,14,true);
+        Caption("右键操作    /    随武器库启用",30,463,423,26,bright,14,true);
         Caption("电锯左键连锯、右键横扫。海皇右键遥爆。",30,490,423,26,muted,13);
         Caption("软件更新",30,548,120,24,bright,14,true);
         updateInfo=Caption("可以离线使用",30,575,405,26,muted,13);

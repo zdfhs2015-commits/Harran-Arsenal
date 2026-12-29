@@ -106,12 +106,14 @@ internal static class Updates {
             using(var p=Process.Start(new ProcessStartInfo(file){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(file)}))return p!=null;
         }
     }
+    const string Api="https://api.github.com/repos/"+Project+"/contents/channel";
     static byte[] Fetch(string root,string name,int limit){
         if(Path.IsPathRooted(root))return Local(Path.Combine(root,name),limit);
         Uri url=new Uri(root.TrimEnd('/')+"/"+name);
         for(int i=0;i<5;i++){
             Must(url.Scheme=="https"&&url.UserInfo.Length==0);
             var req=(HttpWebRequest)WebRequest.Create(url);
+            if(root==Api)req.Proxy=null;
             req.UserAgent="Harran-Arsenal/"+Current.ToString(3);
             req.Accept="application/vnd.github.raw+json";
             req.AllowAutoRedirect=false;req.Timeout=limit==Limit?16000:5500;
@@ -136,12 +138,17 @@ internal static class Updates {
     internal static string[] Sources(string mirror){
         var paths=new List<string>();
         if(mirror!=""&&ValidSource(mirror))paths.Add(mirror);
-        paths.Add("https://api.github.com/repos/"+Project+"/contents/channel");
+        // Use the public API directly, then fall back to the Windows network settings.
+        paths.Add(Api);
+        var url=new Uri(Api);
+        if(WebRequest.DefaultWebProxy!=null&&!WebRequest.DefaultWebProxy.IsBypassed(url))paths.Add(Api+"/");
         paths.Add("https://raw.githubusercontent.com/"+Project+"/main/channel");
         paths.Add("https://github.com/"+Project+"/releases/latest/download");
         return paths.ToArray();
     }
     internal static Version Check(string[] roots,string dest,Version current,Action<string> report){
+        // The legacy Framework compiler can otherwise default to SSL3/TLS 1.0.
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var sources=new List<string>();Stamp best=null;bool rejected=false;
         var scans=new List<Task<Stamp>>();
         foreach(var path in roots){
