@@ -44,7 +44,9 @@ internal static class ReleaseTest {
             Console.WriteLine("PASS signed ZIP, version, mirror fallback, bootstrap, recovery, integrity and downgrade tests");
             if(args.Length>0 && args[0]=="online"){
                 var online=Path.Combine(area,"online.zip");
-                var v=Updates.Check(Updates.Sources(""),online,prior,Console.WriteLine);
+                string[] routes=Updates.Sources("");
+                if(args.Length>1&&args[1]=="direct")routes=new[]{routes[0]};
+                var v=Updates.Check(routes,online,prior,Console.WriteLine);
                 Assert(v==current && Bundle.HashFile(online)==Bundle.Hash(zip),"online upgrade mismatch");
                 Console.WriteLine("PASS online update to "+v);
             }

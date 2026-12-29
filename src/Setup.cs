@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("哈兰武器库 · 武器开关")]
 [assembly: AssemblyProduct("Harran Arsenal for Dying Light 1")]
 [assembly: AssemblyDescription("Dying Light 1.55.0 | Chinese | Mod installer and restore tool")]
-[assembly: AssemblyVersion("1.6.1.0")]
-[assembly: AssemblyFileVersion("1.6.1.0")]
+[assembly: AssemblyVersion("1.6.2.0")]
+[assembly: AssemblyFileVersion("1.6.2.0")]
 
 public sealed partial class Setup : Form {
     sealed class PlanBox : CheckBox {

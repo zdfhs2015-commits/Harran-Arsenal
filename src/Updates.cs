@@ -107,9 +107,15 @@ internal static class Updates {
         }
     }
     const string Api="https://api.github.com/repos/"+Project+"/contents/channel";
-    static byte[] Fetch(string root,string name,int limit){
+    static byte[] Fetch(string root,string name,int limit,Version signedVersion=null){
         if(Path.IsPathRooted(root))return Local(Path.Combine(root,name),limit);
-        Uri url=new Uri(root.TrimEnd('/')+"/"+name);
+        string suffix="";
+        if(root.TrimEnd('/')==Api) {
+            // Read the channel by branch and the payload by the signed, immutable release tag.
+            suffix=signedVersion==null?"?ref=main&check="+(DateTime.UtcNow.Ticks/(5*TimeSpan.TicksPerMinute)):
+                "?ref=v"+signedVersion.ToString(3);
+        }
+        Uri url=new Uri(root.TrimEnd('/')+"/"+name+suffix);
         for(int i=0;i<5;i++){
             Must(url.Scheme=="https"&&url.UserInfo.Length==0);
             var req=(HttpWebRequest)WebRequest.Create(url);
@@ -170,7 +176,7 @@ internal static class Updates {
         report("正在下载 "+best.Version.ToString(3)+" 并校验签名…");
         foreach(string root in roots)if(!sources.Contains(root))sources.Add(root);
         foreach(string root in sources){
-            try{return Save(Fetch(root,Archive,Limit),best,dest,current);}
+            try{return Save(Fetch(root,Archive,Limit,best.Version),best,dest,current);}
             catch(Exception){ }
         }
         throw new IOException("下载或校验未完成，当前版本未变。可导入原始 ZIP。");

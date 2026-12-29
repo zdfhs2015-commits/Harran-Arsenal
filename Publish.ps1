@@ -30,7 +30,18 @@ foreach($name in 'src\Setup.cs','src\app.manifest','resources\readme.txt'){
     else{$txt=$txt -replace '^哈兰武器库 [\d.]+',('哈兰武器库 '+$next)}
     [IO.File]::WriteAllText($p,$txt,$utf8)
 }
+$guide=Join-Path $PSScriptRoot 'resources\guide.html.gz'
+$inputFile=[IO.File]::OpenRead($guide)
+$unpack=New-Object IO.Compression.GzipStream($inputFile,[IO.Compression.CompressionMode]::Decompress)
+$reader=New-Object IO.StreamReader($unpack,[Text.Encoding]::UTF8)
+try{$body=$reader.ReadToEnd().Replace($last.ToString(3),$next)}finally{$reader.Dispose()}
+$buffer=New-Object IO.MemoryStream
+$packer=New-Object IO.Compression.GzipStream($buffer,[IO.Compression.CompressionLevel]::Optimal,$true)
+try{$bytes=$utf8.GetBytes($body);$packer.Write($bytes,0,$bytes.Length)}finally{$packer.Dispose()}
+[IO.File]::WriteAllBytes($guide,$buffer.ToArray())
+$buffer.Dispose()
 & .\Build.ps1 -Sign -Test
+Copy-Item -LiteralPath .\build\ui.png -Destination .\desktop.png -Force
 if((Get-Item -LiteralPath '.\build\哈兰武器库.exe').VersionInfo.FileVersion -ne "$next.0"){throw '生成的程序版本号不符。'}
 Invoke-ProjectGit add -u -- .gitignore .gitattributes .github src resources channel tests Build.ps1 Publish.ps1 README.md Release.md 发布新版.cmd desktop.png
 Invoke-ProjectGit diff --cached --stat
